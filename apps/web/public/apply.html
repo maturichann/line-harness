@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個別鑑定お申し込み｜霊視鑑定師じゅんこ</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: #0a1628; color: #fff; min-height: 100vh; }
+.header { background: linear-gradient(135deg, #0a1628, #1a0a2e); padding: 32px 20px 24px; text-align: center; border-bottom: 1px solid #d4af3740; }
+.header h1 { font-size: 20px; color: #d4af37; margin-bottom: 8px; }
+.header p { font-size: 13px; color: #a0a0a0; }
+.form-wrap { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
+.field { margin-bottom: 20px; }
+.field label { display: block; font-size: 13px; color: #d4af37; margin-bottom: 6px; font-weight: 600; }
+.field .req { color: #ef4444; font-size: 11px; margin-left: 4px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333;
+  background: #111827; color: #fff; font-size: 15px; outline: none;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: #d4af37; }
+.field textarea { resize: vertical; min-height: 100px; }
+.field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23999' viewBox='0 0 20 20'%3E%3Cpath d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+.submit-btn {
+  width: 100%; padding: 14px; border: none; border-radius: 8px;
+  background: #d4af37; color: #0a1628; font-size: 16px; font-weight: 700;
+  cursor: pointer; margin-top: 8px;
+}
+.submit-btn:active { opacity: 0.8; }
+.submit-btn:disabled { opacity: 0.5; }
+.note { font-size: 11px; color: #666; text-align: center; margin-top: 16px; }
+.success { text-align: center; padding: 60px 20px; }
+.success h2 { color: #d4af37; font-size: 22px; margin-bottom: 12px; }
+.success p { color: #a0a0a0; font-size: 14px; line-height: 1.8; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>個別鑑定お申し込み</h1>
+  <p>霊視鑑定師じゅんこ</p>
+</div>
+
+<div class="form-wrap" id="formArea">
+  <form id="applyForm">
+    <div class="field">
+      <label>お名前<span class="req">*</span></label>
+      <input type="text" name="name" required placeholder="例：山田 花子">
+    </div>
+    <div class="field">
+      <label>鑑定コース<span class="req">*</span></label>
+      <select name="course" required>
+        <option value="">選択してください</option>
+        <option value="30分 集中セッション（20,000円）">30分 集中セッション（20,000円）</option>
+        <option value="60分 設計図セッション（35,000円）">60分 設計図セッション（35,000円）</option>
+      </select>
+    </div>
+    <input type="hidden" name="style" value="Zoom（オンライン）">
+    <div class="field">
+      <label>要約PDF（+10,000円）<span class="req">*</span></label>
+      <select name="pdf" required>
+        <option value="">選択してください</option>
+        <option value="希望する">希望する</option>
+        <option value="希望しない">希望しない</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>優先予約枠（+10,000円）<span class="req">*</span></label>
+      <select name="priority" required>
+        <option value="">選択してください</option>
+        <option value="希望する">希望する</option>
+        <option value="希望しない">希望しない</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>今一番気になっていること</label>
+      <textarea name="concern" placeholder="恋愛、仕事、人間関係、金運など…&#10;自由にお書きください"></textarea>
+    </div>
+    <button type="submit" class="submit-btn" id="submitBtn">申し込む</button>
+    <p class="note">※Zoomでのオンライン鑑定です<br>送信後、じゅんこから直接ご連絡いたします</p>
+  </form>
+</div>
+
+<div class="success hidden" id="successArea">
+  <h2>お申し込みありがとうございます</h2>
+  <p>じゅんこから直接ご連絡いたします。<br>少々お待ちくださいね✨</p>
+</div>
+
+<script>
+const FORM_ID = '5bb851df-4d51-487b-903e-52742cdf359a';
+const API = 'https://line-crm-worker.sakai-tools.workers.dev';
+
+// URLからfriendIdを取得（LINEから開いた時用）
+const params = new URLSearchParams(location.search);
+const friendId = params.get('f');
+
+document.getElementById('applyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '送信中...';
+
+  const fd = new FormData(e.target);
+  const data = {};
+  fd.forEach((v, k) => { data[k] = v; });
+
+  try {
+    const body = { data };
+    if (friendId) body.friendId = friendId;
+
+    await fetch(`${API}/api/forms/${FORM_ID}/submit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    document.getElementById('formArea').classList.add('hidden');
+    document.getElementById('successArea').classList.remove('hidden');
+  } catch {
+    alert('送信に失敗しました。もう一度お試しください。');
+    btn.disabled = false;
+    btn.textContent = '申し込む';
+  }
+});
+</script>
+</body>
+</html>
